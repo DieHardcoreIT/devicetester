@@ -1,0 +1,10 @@
+﻿services:
+  devicetester:
+    image: devicetester
+    build: .
+    ports:
+      - "2081:80" # Maps host port 2081 to the container's port 80 (where Nginx listens)
+    environment:
+      NODE_ENV: production
+    stdin_open: true
+    tty: true
