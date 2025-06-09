@@ -60,6 +60,12 @@ button:disabled {
     margin-top: 1rem;
 }
 
+.hint {
+    color: #555;
+    font-size: 0.9rem;
+    margin-top: 0.5rem;
+}
+
 /* Webcam */
 .webcam-video {
     display: block;
@@ -107,16 +113,28 @@ button:disabled {
 
 .keyboard-container {
     display: flex;
-    gap: 2rem;
+    gap: 1.5rem;
     justify-content: center;
     flex-wrap: wrap;
 }
 
 .main-keyboard,
-.numpad {
+.numpad,
+.navigation-keys,
+.arrow-keys {
     display: flex;
     flex-direction: column;
     gap: 4px;
+}
+
+.side-keys {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.arrow-keys .keyboard-row:first-child {
+    justify-content: center;
 }
 
 .keyboard-row {
@@ -137,6 +155,8 @@ button:disabled {
     box-shadow: 0 2px 0 #aaa;
     transition: all 0.1s ease;
     user-select: none;
+    padding: 0 5px;
+    box-sizing: border-box;
 }
 
 .key.pressed {

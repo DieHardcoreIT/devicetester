@@ -1,6 +1,7 @@
-﻿// src/DeviceTester.jsx
+﻿// src/DeviceTester.js
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import "./DeviceTester.css"; // Wir erstellen diese CSS-Datei für das Styling
+import "./DeviceTester.css";
+import MicTest from "./MicTest.jsx"; // Wir erstellen diese CSS-Datei für das Styling
 
 // Definition des Tastatur-Layouts
 const keyboardLayout = [
@@ -18,7 +19,6 @@ const keyboardLayout = [
         { code: "F10", label: "F10" },
         { code: "F11", label: "F11" },
         { code: "F12", label: "F12" },
-        { code: "Delete", label: "Del" },
     ],
     [
         { code: "Backquote", label: "`" },
@@ -32,8 +32,8 @@ const keyboardLayout = [
         { code: "Digit8", label: "8" },
         { code: "Digit9", label: "9" },
         { code: "Digit0", label: "0" },
-        { code: "Minus", label: "-" },
-        { code: "Equal", label: "=" },
+        { code: "Minus", label: "?" },
+        { code: "Equal", label: "^" },
         { code: "Backspace", label: "Backspace", width: "2" },
     ],
     [
@@ -50,7 +50,7 @@ const keyboardLayout = [
         { code: "KeyP", label: "P" },
         { code: "BracketLeft", label: "[" },
         { code: "BracketRight", label: "]" },
-        { code: "Backslash", label: "\\", width: "1.5" },
+        { code: "Backslash", label: "$", width: "1.5" },
     ],
     [
         { code: "CapsLock", label: "Caps Lock", width: "1.8" },
@@ -63,8 +63,8 @@ const keyboardLayout = [
         { code: "KeyJ", label: "J" },
         { code: "KeyK", label: "K" },
         { code: "KeyL", label: "L" },
-        { code: "Semicolon", label: ";" },
-        { code: "Quote", label: "'" },
+        { code: "Semicolon", label: "ö" },
+        { code: "Quote", label: "ä" },
         { code: "Enter", label: "Enter", width: "2.2" },
     ],
     [
@@ -78,7 +78,7 @@ const keyboardLayout = [
         { code: "KeyM", label: "M" },
         { code: "Comma", label: "," },
         { code: "Period", label: "." },
-        { code: "Slash", label: "/" },
+        { code: "Slash", label: "-" },
         { code: "ShiftRight", label: "Shift", width: "2.7" },
     ],
     [
@@ -89,6 +89,28 @@ const keyboardLayout = [
         { code: "AltRight", label: "Alt" },
         { code: "ContextMenu", label: "Menu" },
         { code: "ControlRight", label: "Ctrl" },
+    ],
+];
+
+const navigationLayout = [
+    [
+        { code: "Insert", label: "Einfg" },
+        { code: "Home", label: "Pos1" },
+        { code: "PageUp", label: "Bild↑" },
+    ],
+    [
+        { code: "Delete", label: "Entf" },
+        { code: "End", label: "Ende" },
+        { code: "PageDown", label: "Bild↓" },
+    ],
+];
+
+const arrowLayout = [
+    [{ code: "ArrowUp", label: "↑" }],
+    [
+        { code: "ArrowLeft", label: "←" },
+        { code: "ArrowDown", label: "↓" },
+        { code: "ArrowRight", label: "→" },
     ],
 ];
 
@@ -131,23 +153,21 @@ const DeviceTester = () => {
     const [audioContext, setAudioContext] = useState(null);
 
     // 3. Mikrofon State
-    const [micStream, setMicStream] = useState(null);
-    const [micVolume, setMicVolume] = useState(0);
-    const [micError, setMicError] = useState(null);
-    const animationFrameRef = useRef();
 
     // 4. Tastatur State
     const [pressedKeys, setPressedKeys] = useState(new Set());
     const [lastPressedKey, setLastPressedKey] = useState("Keine");
 
-    // Initialisiert den AudioContext
+    // Initialisiert den Haupt-AudioContext für Lautsprecher
     useEffect(() => {
         const context = new (window.AudioContext || window.webkitAudioContext)();
         setAudioContext(context);
-        return () => context.close();
+        return () => {
+            context.close();
+        };
     }, []);
 
-    // Bereinigung für Media Streams (Webcam & Mikrofon)
+    // Bereinigung für Media Streams
     useEffect(() => {
         return () => {
             if (videoRef.current && videoRef.current.srcObject) {
@@ -155,14 +175,8 @@ const DeviceTester = () => {
                     .getTracks()
                     .forEach((track) => track.stop());
             }
-            if (micStream) {
-                micStream.getTracks().forEach((track) => track.stop());
-            }
-            if (animationFrameRef.current) {
-                cancelAnimationFrame(animationFrameRef.current);
-            }
         };
-    }, [micStream]);
+    }, []);
 
     // --- 1. Webcam Test Logik ---
     const startWebcamTest = async () => {
@@ -193,51 +207,12 @@ const DeviceTester = () => {
         const panner = audioContext.createStereoPanner();
 
         oscillator.type = "sine";
-        oscillator.frequency.setValueAtTime(440, audioContext.currentTime); // A4 Note
+        oscillator.frequency.setValueAtTime(440, audioContext.currentTime);
         panner.pan.value = channel === "left" ? -1 : 1;
 
         oscillator.connect(panner).connect(audioContext.destination);
         oscillator.start();
-        oscillator.stop(audioContext.currentTime + 1); // Spiele für 1 Sekunde
-    };
-
-    // --- 3. Mikrofon Test Logik ---
-    const startMicTest = async () => {
-        setMicError(null);
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({
-                audio: true,
-            });
-            setMicStream(stream);
-
-            const audioCtx = new (window.AudioContext ||
-                window.webkitAudioContext)();
-            const source = audioCtx.createMediaStreamSource(stream);
-            const analyser = audioCtx.createAnalyser();
-            analyser.fftSize = 256;
-            source.connect(analyser);
-
-            const dataArray = new Uint8Array(analyser.frequencyBinCount);
-
-            const draw = () => {
-                animationFrameRef.current = requestAnimationFrame(draw);
-                analyser.getByteTimeDomainData(dataArray);
-
-                let sumSquares = 0.0;
-                for (const amplitude of dataArray) {
-                    const val = (amplitude - 128) / 128;
-                    sumSquares += val * val;
-                }
-                const rms = Math.sqrt(sumSquares / dataArray.length);
-                setMicVolume(Math.round(rms * 100));
-            };
-            draw();
-        } catch (err) {
-            console.error("Mikrofon-Fehler:", err);
-            setMicError(
-                "Zugriff auf Mikrofon fehlgeschlagen. Bitte Berechtigung erteilen.",
-            );
-        }
+        oscillator.stop(audioContext.currentTime + 1);
     };
 
     // --- 4. Tastatur Test Logik ---
@@ -263,35 +238,37 @@ const DeviceTester = () => {
         setLastPressedKey("Keine");
     };
 
-    const renderKeyboard = (layout) =>
-        layout.map((row, rowIndex) => (
-            <div className="keyboard-row" key={rowIndex}>
-                {row.map((key) => (
-                    <div
-                        key={key.code}
-                        className={`key ${
-                            pressedKeys.has(key.code) ? "pressed" : ""
-                        }`}
-                        style={{
-                            flexGrow: key.width || 1,
-                            height: key.height
-                                ? `calc(${key.height * 2.5}rem + ${
-                                    (key.height - 1) * 4
-                                }px)`
-                                : "2.5rem",
-                        }}
-                    >
-                        {key.label}
-                    </div>
-                ))}
-            </div>
-        ));
+    const renderKeyboard = (layout, className = "") => (
+        <div className={className}>
+            {layout.map((row, rowIndex) => (
+                <div className="keyboard-row" key={rowIndex}>
+                    {row.map((key) => (
+                        <div
+                            key={key.code}
+                            className={`key ${
+                                pressedKeys.has(key.code) ? "pressed" : ""
+                            }`}
+                            style={{
+                                flexGrow: key.width || 1,
+                                height: key.height
+                                    ? `calc(${key.height * 2.5}rem + ${
+                                        (key.height - 1) * 4
+                                    }px)`
+                                    : "2.5rem",
+                            }}
+                        >
+                            {key.label}
+                        </div>
+                    ))}
+                </div>
+            ))}
+        </div>
+    );
 
     return (
         <div className="device-tester">
             <h1>Geräte-Tester</h1>
 
-            {/* --- Webcam Sektion --- */}
             <div className="test-section">
                 <h2>1. Webcam Test</h2>
                 <button onClick={startWebcamTest}>Webcam starten</button>
@@ -305,7 +282,6 @@ const DeviceTester = () => {
                 {webcamError && <p className="error">{webcamError}</p>}
             </div>
 
-            {/* --- Audio Sektion --- */}
             <div className="test-section">
                 <h2>2. Lautsprecher Test (Links/Rechts)</h2>
                 <div className="button-group">
@@ -318,28 +294,8 @@ const DeviceTester = () => {
                 </div>
             </div>
 
-            {/* --- Mikrofon Sektion --- */}
-            <div className="test-section">
-                <h2>3. Mikrofon Test</h2>
-                <button onClick={startMicTest} disabled={!!micStream}>
-                    Mikrofon Test starten
-                </button>
-                {micError && <p className="error">{micError}</p>}
-                {micStream && (
-                    <div className="mic-visualizer">
-                        <p>Sprechen Sie in Ihr Mikrofon...</p>
-                        <div className="volume-bar-container">
-                            <div
-                                className="volume-bar"
-                                style={{ width: `${micVolume}%` }}
-                            ></div>
-                        </div>
-                        <span>Lautstärke: {micVolume}%</span>
-                    </div>
-                )}
-            </div>
+            <MicTest />
 
-            {/* --- Tastatur Sektion --- */}
             <div className="test-section">
                 <h2>4. Tastatur Test</h2>
                 <p>
@@ -351,10 +307,12 @@ const DeviceTester = () => {
                     <button onClick={resetKeyboardTest}>Test zurücksetzen</button>
                 </div>
                 <div className="keyboard-container">
-                    <div className="main-keyboard">
-                        {renderKeyboard(keyboardLayout)}
+                    {renderKeyboard(keyboardLayout, "main-keyboard")}
+                    <div className="side-keys">
+                        {renderKeyboard(navigationLayout, "navigation-keys")}
+                        {renderKeyboard(arrowLayout, "arrow-keys")}
                     </div>
-                    <div className="numpad">{renderKeyboard(numpadLayout)}</div>
+                    {renderKeyboard(numpadLayout, "numpad")}
                 </div>
             </div>
         </div>
