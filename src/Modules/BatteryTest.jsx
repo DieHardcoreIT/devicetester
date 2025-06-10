@@ -1,5 +1,5 @@
 ﻿// src/BatteryTest.js
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import "./BatteryTest.css"; // Zugehörige CSS-Datei
 
 // Hilfsfunktion zur Formatierung von Sekunden in Stunden und Minuten
@@ -16,91 +16,82 @@ const BatteryTest = () => {
     const [batteryInfo, setBatteryInfo] = useState(null);
     const [isSupported, setIsSupported] = useState(true);
     const [error, setError] = useState(null);
+    const [lastUpdated, setLastUpdated] = useState(null);
 
-    useEffect(() => {
-        // Prüfen, ob die Battery Status API überhaupt im Browser verfügbar ist
-        if (!("getBattery" in navigator)) {
-            setIsSupported(false);
-            return;
-        }
-
-        let batteryManager;
-
-        const updateBatteryStatus = (battery) => {
+    // Funktion zum Abrufen und Aktualisieren des Batteriestatus
+    const fetchBatteryStatus = useCallback(async () => {
+        try {
+            const battery = await navigator.getBattery();
             setBatteryInfo({
                 level: battery.level,
                 charging: battery.charging,
                 chargingTime: battery.chargingTime,
                 dischargingTime: battery.dischargingTime,
             });
-        };
-
-        const setupBatteryListeners = (battery) => {
-            batteryManager = battery;
-            // Event-Listener für alle relevanten Änderungen am Akkustatus
-            batteryManager.addEventListener("chargingchange", () =>
-                updateBatteryStatus(batteryManager),
-            );
-            batteryManager.addEventListener("levelchange", () =>
-                updateBatteryStatus(batteryManager),
-            );
-            batteryManager.addEventListener("chargingtimechange", () =>
-                updateBatteryStatus(batteryManager),
-            );
-            batteryManager.addEventListener("dischargingtimechange", () =>
-                updateBatteryStatus(batteryManager),
-            );
-        };
-
-        // Die API ist asynchron, daher wird ein Promise zurückgegeben
-        navigator
-            .getBattery()
-            .then((battery) => {
-                updateBatteryStatus(battery);
-                setupBatteryListeners(battery);
-            })
-            .catch((err) => {
-                setError("Akku-Informationen konnten nicht abgerufen werden.");
-                console.error(err);
-            });
-
-        // WICHTIG: Cleanup-Funktion, um die Event-Listener zu entfernen,
-        // wenn die Komponente nicht mehr angezeigt wird. Verhindert Memory-Leaks.
-        return () => {
-            if (batteryManager) {
-                batteryManager.removeEventListener("chargingchange", updateBatteryStatus);
-                batteryManager.removeEventListener("levelchange", updateBatteryStatus);
-                batteryManager.removeEventListener("chargingtimechange", updateBatteryStatus);
-                batteryManager.removeEventListener("dischargingtimechange", updateBatteryStatus);
-            }
-        };
+            setLastUpdated(new Date());
+        } catch (err) {
+            setError("Akku-Informationen konnten nicht abgerufen werden.");
+            console.error(err);
+        }
     }, []);
 
-    // Funktion zur Erstellung einer einfachen Diagnose
+    useEffect(() => {
+        if (!("getBattery" in navigator)) {
+            setIsSupported(false);
+            return;
+        }
+
+        // Initialer Abruf
+        fetchBatteryStatus();
+
+        // Automatisches Update alle 60 Sekunden
+        const intervalId = setInterval(fetchBatteryStatus, 60000);
+
+        // Event-Listener für sofortige Änderungen (optional, aber gut für Echtzeit-Feedback)
+        let batteryManager;
+        const setupListeners = (battery) => {
+            batteryManager = battery;
+            batteryManager.addEventListener("chargingchange", fetchBatteryStatus);
+            batteryManager.addEventListener("levelchange", fetchBatteryStatus);
+        };
+
+        navigator.getBattery().then(setupListeners);
+
+        // Cleanup-Funktion: Entfernt das Intervall und die Listener
+        return () => {
+            clearInterval(intervalId);
+            if (batteryManager) {
+                batteryManager.removeEventListener("chargingchange", fetchBatteryStatus);
+                batteryManager.removeEventListener("levelchange", fetchBatteryStatus);
+            }
+        };
+    }, [fetchBatteryStatus]);
+
+    // Funktion zur Erstellung der Diagnose
     const renderDiagnosis = () => {
         if (!batteryInfo) return null;
 
-        // Fall 1: Akku ist nicht voll, aber lädt nicht. Ein klares Warnsignal.
+        // NEU: Verbesserte Warnung
         if (!batteryInfo.charging && batteryInfo.level < 1) {
             return (
                 <div className="diagnosis warning">
                     <strong>Auffällig:</strong> Der Akku lädt nicht, obwohl er
-                    nicht voll ist. Entweder ist das Ladekabel nicht korrekt angeschlossen oder der Akku ist defekt.
+                    nicht voll ist. Entweder ist das Ladekabel nicht
+                    korrekt angeschlossen oder der Akku ist defekt.
                 </div>
             );
         }
 
-        // Fall 2: Akku ist fast voll, aber die Restlaufzeit ist sehr kurz.
         if (
             !batteryInfo.charging &&
             batteryInfo.level > 0.8 &&
-            batteryInfo.dischargingTime < 3600 && // Weniger als 1 Stunde
+            batteryInfo.dischargingTime < 3600 &&
             batteryInfo.dischargingTime !== Infinity
         ) {
             return (
                 <div className="diagnosis warning">
                     <strong>Hinweis:</strong> Die geschätzte Restlaufzeit ist bei
-                    hohem Ladestand sehr kurz. Dies könnte auf einen alternden
+                    hohem Ladestand sehr kurz. Dies könnte auf einen defekten
                     Akku hindeuten.
                 </div>
             );
@@ -113,6 +104,8 @@ const BatteryTest = () => {
             </div>
         );
     };
+
+    // --- Render-Logik ---
 
     if (!isSupported) {
         return (
@@ -143,18 +136,60 @@ const BatteryTest = () => {
         );
     }
 
+    // NEU: Erkennung für Geräte ohne Akku (z.B. Desktop-PC)
+    // Diese Geräte melden typischerweise: lädt, 100%, unendliche Entladezeit.
+    const noBatteryDetected =
+        batteryInfo.charging &&
+        batteryInfo.level === 1 &&
+        batteryInfo.dischargingTime === Infinity;
+
+    if (noBatteryDetected) {
+        return (
+            <div className="battery-test-container">
+                <h2>Akku-Test</h2>
+                <div className="diagnosis info">
+                    <strong>Keine funktionierende Batterie erkannt</strong>
+                    <p>
+                        Dieses Ergebnis hat je nach Gerätetyp eine unterschiedliche
+                        Bedeutung:
+                    </p>
+                    <ul>
+                        <li>
+                            Bei einem <strong>Desktop-PC</strong> ist dieses Ergebnis
+                            normal, da keine Batterie verbaut ist.
+                        </li>
+                        <li>
+                            Bei einem <strong>Laptop</strong> ist dies ein Hinweis auf
+                            einen Fehler: Der Akku ist wahrscheinlich defekt,
+                            tiefentladen oder nicht korrekt angeschlossen.
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        );
+    }
+
     const batteryLevelPercent = Math.round(batteryInfo.level * 100);
 
     return (
         <div className="battery-test-container">
-            <h2>5. Akku-Test</h2>
+            <div className="header-bar">
+                <h2>Akku-Test</h2>
+                <div className="update-section">
+                    <button onClick={fetchBatteryStatus}>Aktualisieren</button>
+                    {lastUpdated && (
+                        <span>
+							Zuletzt: {lastUpdated.toLocaleTimeString("de-DE")}
+						</span>
+                    )}
+                </div>
+            </div>
             <div className="battery-visual">
                 <div className="battery-icon">
                     <div
                         className="battery-level"
                         style={{
                             width: `${batteryLevelPercent}%`,
-                            // Hintergrundfarbe ändert sich je nach Ladestand
                             background: `linear-gradient(90deg, #dc3545 0%, #ffc107 50%, #28a745 100%)`,
                         }}
                     ></div>
