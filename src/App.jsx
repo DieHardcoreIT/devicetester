@@ -6,6 +6,7 @@ import KeyboardTest from "./Modules/KeyboardTest.jsx";
 import BatteryTest from "./Modules/BatteryTest.jsx";
 import ScreenTester from "./Modules/ScreenTester.jsx";
 import "./App.css";
+import TouchpadTest from "./Modules/TouchpadTest.jsx";
 
 function App() {
     return (
@@ -15,6 +16,7 @@ function App() {
             <AudioTest />
             <MicTest />
             <KeyboardTest />
+            <TouchpadTest />
             <BatteryTest />
             <ScreenTester />
         </div>
