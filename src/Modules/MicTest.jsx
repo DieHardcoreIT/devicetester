@@ -1,34 +1,29 @@
 ﻿// src/MicTest.js
 import React, { useState, useEffect, useRef } from "react";
-import "./MicTest.css"; // Wir erstellen diese CSS-Datei für das Styling
+import "./MicTest.css"; // Wir verwenden die gleiche CSS-Datei
 
 const MicTest = () => {
     const [isTesting, setIsTesting] = useState(false);
     const [micStream, setMicStream] = useState(null);
     const [micVolume, setMicVolume] = useState(0);
+    const [maxMicVolume, setMaxMicVolume] = useState(0); // NEU: State für Spitzenwert
     const [micError, setMicError] = useState(null);
 
-    // Refs für Objekte, die keine Neu-Renderings auslösen sollen
     const audioContextRef = useRef(null);
     const animationFrameRef = useRef(null);
 
-    // Die Kernlogik zum Starten des Tests
     const startMicTest = async () => {
-        // Setzt vorherige Fehler und Zustände zurück
         setMicError(null);
         setMicVolume(0);
+        setMaxMicVolume(0); // NEU: Spitzenwert zurücksetzen
         setIsTesting(true);
 
         try {
-            // 1. Zugriff auf den Media-Stream des Mikrofons anfordern
             const stream = await navigator.mediaDevices.getUserMedia({
                 audio: true,
             });
             setMicStream(stream);
 
-            // 2. AudioContext erstellen und (wichtig!) fortsetzen
-            // Dies ist der entscheidende Fix. Browser starten den AudioContext
-            // oft im "suspended"-Zustand, um unerwünschte Audio-Wiedergabe zu verhindern.
             const audioContext = new (window.AudioContext ||
                 window.webkitAudioContext)();
             audioContextRef.current = audioContext;
@@ -37,42 +32,39 @@ const MicTest = () => {
                 await audioContext.resume();
             }
 
-            // 3. Analyser-Knoten einrichten, um die Lautstärke zu messen
             const source = audioContext.createMediaStreamSource(stream);
             const analyser = audioContext.createAnalyser();
-            analyser.fftSize = 256; // Kleinere FFT-Größe für schnellere Reaktion
+            analyser.fftSize = 256;
             source.connect(analyser);
 
             const dataArray = new Uint8Array(analyser.frequencyBinCount);
 
-            // 4. Animations-Loop zur kontinuierlichen Messung
             const draw = () => {
                 animationFrameRef.current = requestAnimationFrame(draw);
                 analyser.getByteTimeDomainData(dataArray);
 
-                // Berechnung des RMS-Wertes für eine genauere Lautstärkeanzeige
                 let sumSquares = 0.0;
                 for (const amplitude of dataArray) {
-                    const val = (amplitude - 128) / 128; // Umwandeln in -1.0 bis 1.0
+                    const val = (amplitude - 128) / 128;
                     sumSquares += val * val;
                 }
                 const rms = Math.sqrt(sumSquares / dataArray.length);
-                const volumePercentage = Math.round(rms * 150); // Skalierungsfaktor angepasst
-                setMicVolume(Math.min(100, volumePercentage)); // Auf 100% begrenzen
+                const currentVolume = Math.min(100, Math.round(rms * 150));
+
+                setMicVolume(currentVolume);
+                // NEU: Setze den Maximalwert, wenn der aktuelle Wert höher ist
+                setMaxMicVolume((prevMax) => Math.max(prevMax, currentVolume));
             };
             draw();
         } catch (err) {
             console.error("Mikrofon-Fehler:", err);
-            if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
-                setMicError("Zugriff auf Mikrofon verweigert. Bitte Berechtigung erteilen.");
-            } else {
-                setMicError("Mikrofon nicht gefunden oder ein anderer Fehler ist aufgetreten.");
-            }
+            setMicError(
+                "Zugriff auf Mikrofon fehlgeschlagen. Bitte Berechtigung erteilen.",
+            );
             setIsTesting(false);
         }
     };
 
-    // Funktion zum Stoppen des Tests und zur Freigabe der Ressourcen
     const stopMicTest = () => {
         if (animationFrameRef.current) {
             cancelAnimationFrame(animationFrameRef.current);
@@ -85,13 +77,13 @@ const MicTest = () => {
         }
         setIsTesting(false);
         setMicStream(null);
+        // Optional: Werte nach dem Stoppen zurücksetzen für eine saubere UI
+        setMicVolume(0);
+        setMaxMicVolume(0);
     };
 
-    // Effekt zur Bereinigung, wenn die Komponente verlassen wird
     useEffect(() => {
-        return () => {
-            stopMicTest();
-        };
+        return () => stopMicTest();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
@@ -116,12 +108,17 @@ const MicTest = () => {
                             className="volume-bar"
                             style={{ width: `${micVolume}%` }}
                         ></div>
+                        <div
+                            className="max-volume-marker"
+                            style={{ left: `${maxMicVolume}%` }}
+                        ></div>
                     </div>
-                    <span>Lautstärke: {micVolume}%</span>
+                    <span>
+						Aktuell: {micVolume}% / Max: {maxMicVolume}%
+					</span>
                     {
                         /*
-
-                    {micVolume === 0 && (
+                        {micVolume === 0 && (
                         <p className="hint">
                             Kein Eingangssignal? Stellen Sie sicher, dass das
                             richtige Mikrofon in Ihrem Betriebssystem ausgewählt
@@ -130,6 +127,7 @@ const MicTest = () => {
                     )}
                          */
                     }
+
                 </div>
             )}
         </div>

@@ -58,10 +58,24 @@
     border-radius: 5px;
     overflow: hidden;
     margin: 0.5rem 0;
+    position: relative; /* WICHTIG: Für die Positionierung des Markers */
 }
 
 .volume-bar {
     height: 100%;
     background-color: #28a745;
     transition: width 0.1s linear;
+    border-radius: 5px;
+}
+
+/* NEU: Styling für den Spitzenwert-Marker */
+.max-volume-marker {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    width: 3px;
+    background-color: #dc3545; /* Kontrastfarbe (Rot) */
+    transform: translateX(-50%); /* Zentriert den Marker über seiner Position */
+    transition: left 0.1s linear;
+    z-index: 2; /* Stellt sicher, dass der Marker über dem Hauptbalken liegt */
 }
