@@ -1,5 +1,5 @@
 import React from "react";
-import DeviceTester from "./DeviceTester.jsx";
+import DeviceTester from "./Modules/DeviceTester.jsx";
 
 function App() {
     return (
