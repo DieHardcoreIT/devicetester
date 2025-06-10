@@ -81,7 +81,10 @@ const TouchpadTest = () => {
     return (
         <div className="test-section">
             <h2>Touchpad Test</h2>
-            <div className="instructions-list">
+
+            {
+                /*
+                 <div className="instructions-list">
                 <strong>Führen Sie folgende Aktionen im blauen Feld aus:</strong>
                 <ul>
                     <li>
@@ -99,6 +102,10 @@ const TouchpadTest = () => {
                     </li>
                 </ul>
             </div>
+
+                 */
+            }
+
 
             <div ref={testAreaRef} className="touchpad-area">
                 <div
