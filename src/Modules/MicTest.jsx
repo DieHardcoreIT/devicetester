@@ -1,36 +1,63 @@
-﻿// src/MicTest.js
-import React, { useState, useEffect, useRef } from "react";
-import "./MicTest.css"; // Wir verwenden die gleiche CSS-Datei
+﻿import React, { useState, useEffect, useRef, useCallback } from "react";
+import "./MicTest.css";
 
-const MicTest = () => {
+const SOUND_THRESHOLD = 3; // Schwelle in %
+const CLICK_COOLDOWN = 200; // Cooldown für den Klick-Ton in ms
+
+// Akustisches Feedback (unverändert)
+const playClickSound = () => {
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    oscillator.type = "triangle";
+    oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+    gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+    gainNode.gain.linearRampToValueAtTime(0.6, audioContext.currentTime + 0.01);
+    gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + 0.1);
+    oscillator.connect(gainNode).connect(audioContext.destination);
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + 0.1);
+};
+
+const MicTestReunified = () => {
     const [isTesting, setIsTesting] = useState(false);
-    const [micStream, setMicStream] = useState(null);
     const [micVolume, setMicVolume] = useState(0);
-    const [maxMicVolume, setMaxMicVolume] = useState(0); // NEU: State für Spitzenwert
+    const [isSignalDetected, setIsSignalDetected] = useState(false);
     const [micError, setMicError] = useState(null);
 
+    // Refs für eine saubere Ressourcenverwaltung
+    const micStreamRef = useRef(null);
     const audioContextRef = useRef(null);
     const animationFrameRef = useRef(null);
+    const lastClickTimeRef = useRef(0);
 
-    const startMicTest = async () => {
-        setMicError(null);
+    const stopTest = useCallback(() => {
+        if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+        if (audioContextRef.current) audioContextRef.current.close();
+        if (micStreamRef.current)
+            micStreamRef.current.getTracks().forEach((track) => track.stop());
+
+        // Refs und State zurücksetzen
+        micStreamRef.current = null;
+        audioContextRef.current = null;
+        setIsTesting(false);
         setMicVolume(0);
-        setMaxMicVolume(0); // NEU: Spitzenwert zurücksetzen
+        setIsSignalDetected(false);
+    }, []);
+
+    const startTest = async () => {
+        stopTest(); // Startet immer mit einem sauberen Zustand
+        setMicError(null);
         setIsTesting(true);
 
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({
-                audio: true,
-            });
-            setMicStream(stream);
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            micStreamRef.current = stream;
 
             const audioContext = new (window.AudioContext ||
                 window.webkitAudioContext)();
             audioContextRef.current = audioContext;
-
-            if (audioContext.state === "suspended") {
-                await audioContext.resume();
-            }
+            if (audioContext.state === "suspended") await audioContext.resume();
 
             const source = audioContext.createMediaStreamSource(stream);
             const analyser = audioContext.createAnalyser();
@@ -40,9 +67,7 @@ const MicTest = () => {
             const dataArray = new Uint8Array(analyser.frequencyBinCount);
 
             const draw = () => {
-                animationFrameRef.current = requestAnimationFrame(draw);
                 analyser.getByteTimeDomainData(dataArray);
-
                 let sumSquares = 0.0;
                 for (const amplitude of dataArray) {
                     const val = (amplitude - 128) / 128;
@@ -50,88 +75,71 @@ const MicTest = () => {
                 }
                 const rms = Math.sqrt(sumSquares / dataArray.length);
                 const currentVolume = Math.min(100, Math.round(rms * 150));
-
                 setMicVolume(currentVolume);
-                // NEU: Setze den Maximalwert, wenn der aktuelle Wert höher ist
-                setMaxMicVolume((prevMax) => Math.max(prevMax, currentVolume));
+
+                if (currentVolume > SOUND_THRESHOLD) {
+                    if (!isSignalDetected) setIsSignalDetected(true);
+                    const now = Date.now();
+                    if (now - lastClickTimeRef.current > CLICK_COOLDOWN) {
+                        playClickSound();
+                        lastClickTimeRef.current = now;
+                    }
+                }
+                animationFrameRef.current = requestAnimationFrame(draw);
             };
             draw();
         } catch (err) {
-            console.error("Mikrofon-Fehler:", err);
             setMicError(
                 "Zugriff auf Mikrofon fehlgeschlagen. Bitte Berechtigung erteilen.",
             );
-            setIsTesting(false);
+            stopTest();
         }
-    };
-
-    const stopMicTest = () => {
-        if (animationFrameRef.current) {
-            cancelAnimationFrame(animationFrameRef.current);
-        }
-        if (audioContextRef.current) {
-            audioContextRef.current.close();
-        }
-        if (micStream) {
-            micStream.getTracks().forEach((track) => track.stop());
-        }
-        setIsTesting(false);
-        setMicStream(null);
-        // Optional: Werte nach dem Stoppen zurücksetzen für eine saubere UI
-        setMicVolume(0);
-        setMaxMicVolume(0);
     };
 
     useEffect(() => {
-        return () => stopMicTest();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+        return stopTest;
+    }, [stopTest]);
 
     return (
-        <div className="mic-test-container">
-            <h2>3. Mikrofon Test</h2>
-            {!isTesting ? (
-                <button onClick={startMicTest}>Mikrofon Test starten</button>
-            ) : (
-                <button onClick={stopMicTest} className="stop-button">
-                    Test beenden
-                </button>
-            )}
-
-            {micError && <p className="error">{micError}</p>}
-
-            {isTesting && !micError && (
-                <div className="mic-visualizer">
-                    <p>Sprechen Sie in Ihr Mikrofon...</p>
-                    <div className="volume-bar-container">
-                        <div
-                            className="volume-bar"
-                            style={{ width: `${micVolume}%` }}
-                        ></div>
-                        <div
-                            className="max-volume-marker"
-                            style={{ left: `${maxMicVolume}%` }}
-                        ></div>
-                    </div>
-                    <span>
-						Aktuell: {micVolume}% / Max: {maxMicVolume}%
-					</span>
-                    {
-                        /*
-                        {micVolume === 0 && (
-                        <p className="hint">
-                            Kein Eingangssignal? Stellen Sie sicher, dass das
-                            richtige Mikrofon in Ihrem Betriebssystem ausgewählt
-                            und nicht stummgeschaltet ist.
+        <div className="mic-test-reunified">
+            <h2>Mikrofon Test</h2>
+            <div className="visualizer-area">
+                <div className="volume-bar-container">
+                    <div
+                        className={`volume-bar ${isSignalDetected ? "detected" : ""}`}
+                        style={{ width: `${micVolume}%` }}
+                    ></div>
+                </div>
+                <div className="status-text-area">
+                    {isTesting ? (
+                        isSignalDetected ? (
+                            <p className="status-text detected-text">
+                                ✓ SIGNAL ERKANNT!
+                            </p>
+                        ) : (
+                            <p className="status-text">Ich höre zu...</p>
+                        )
+                    ) : (
+                        <p className="status-text muted">
+                            Test starten, um das Mikrofon zu prüfen.
                         </p>
                     )}
-                         */
-                    }
-
                 </div>
-            )}
+            </div>
+
+            <div className="controls">
+                {!isTesting ? (
+                    <button onClick={startTest}>Test starten</button>
+                ) : (
+                    <button onClick={stopTest} className="stop-button">
+                        Test beenden
+                    </button>
+                )}
+            </div>
+
+            {micError && <p className="error">{micError}</p>}
         </div>
     );
 };
 
-export default MicTest;
+export default MicTestReunified;
