@@ -13,10 +13,10 @@ function App() {
         <div className="App">
             <h1>Geräte-Tester</h1>
             <WebcamTest />
-            <AudioTest />
             <MicTest />
-            <KeyboardTest />
+            <AudioTest />
             <TouchpadTest />
+            <KeyboardTest />
             <BatteryTest />
             <ScreenTester />
         </div>
