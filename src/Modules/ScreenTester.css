@@ -1,0 +1,112 @@
+﻿/* src/ScreenTester.css */
+.screen-test-container {
+    background-color: #f9f9f9;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 1.5rem;
+    font-family: sans-serif;
+    color: #333;
+    margin-bottom: 2rem;
+}
+
+.screen-test-container h2 {
+    margin-top: 0;
+    color: #0056b3;
+}
+
+.test-menu p {
+    margin-bottom: 1.5rem;
+}
+
+.button-group {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.button-group button {
+    background-color: #007bff;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: background-color 0.2s;
+}
+
+.button-group button:hover {
+    background-color: #0056b3;
+}
+
+.button-group button:disabled {
+    background-color: #aaa;
+    cursor: not-allowed;
+}
+
+/* Stile für den Vollbild-Testmodus */
+.test-fullscreen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 1000; /* Stellt sicher, dass es über allem liegt */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+}
+
+.test-instructions {
+    background-color: rgba(0, 0, 0, 0.6);
+    color: white;
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    text-align: center;
+    font-size: 1.2rem;
+    pointer-events: none; /* Erlaubt Klicks "durch" die Anleitung */
+    max-width: 80%;
+}
+
+/* Spezifische Stile für den Bewegungsunschärfe-Test */
+.motion-test-bg {
+    background-color: #333;
+    cursor: default;
+}
+
+.moving-bar {
+    position: absolute;
+    top: 0;
+    left: -10%; /* Startet außerhalb des Bildschirms */
+    width: 10%;
+    height: 100%;
+    background: linear-gradient(90deg, #fff, #ccc, #fff);
+    animation: move-horizontal 2s linear infinite;
+}
+
+@keyframes move-horizontal {
+    from {
+        left: -10%;
+    }
+    to {
+        left: 100%;
+    }
+}
+
+/* Spezifische Stile für den Touch-Test */
+.touch-test-bg {
+    background-color: #222;
+    cursor: default;
+}
+
+.touch-point {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    background-color: rgba(0, 150, 255, 0.7);
+    border-radius: 50%;
+    transform: translate(-50%, -50%); /* Zentriert den Punkt auf der Fingerkuppe */
+    pointer-events: none; /* Wichtig, damit der Touch nicht blockiert wird */
+    border: 2px solid rgba(255, 255, 255, 0.8);
+}
