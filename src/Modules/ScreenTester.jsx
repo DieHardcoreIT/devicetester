@@ -200,7 +200,7 @@ const ScreenTester = () => {
             {!activeTest ? (
                 // Das Menü wird nur angezeigt, wenn kein Test aktiv ist
                 <div className="test-menu">
-                    <h2>6. Bildschirm-Test</h2>
+                    <h2>Bildschirm-Test</h2>
                     <p>
                         Wählen Sie einen Test aus. Jeder Test wird im Vollbildmodus
                         gestartet.

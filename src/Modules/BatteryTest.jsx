@@ -110,7 +110,7 @@ const BatteryTest = () => {
     if (!isSupported) {
         return (
             <div className="battery-test-container">
-                <h2>5. Akku-Test</h2>
+                <h2>Akku-Test</h2>
                 <p className="error">
                     Die Battery Status API wird von Ihrem Browser nicht unterstützt.
                 </p>
@@ -121,7 +121,7 @@ const BatteryTest = () => {
     if (error) {
         return (
             <div className="battery-test-container">
-                <h2>5. Akku-Test</h2>
+                <h2>Akku-Test</h2>
                 <p className="error">{error}</p>
             </div>
         );
@@ -130,7 +130,7 @@ const BatteryTest = () => {
     if (!batteryInfo) {
         return (
             <div className="battery-test-container">
-                <h2>5. Akku-Test</h2>
+                <h2>Akku-Test</h2>
                 <p>Lade Akku-Informationen...</p>
             </div>
         );
@@ -146,7 +146,7 @@ const BatteryTest = () => {
     if (noBatteryDetected) {
         return (
             <div className="battery-test-container">
-                <h2>5. Akku-Test</h2>
+                <h2>Akku-Test</h2>
                 <div className="diagnosis info">
                     <strong>Keine funktionierende Batterie erkannt</strong>
                     <p>
@@ -174,7 +174,7 @@ const BatteryTest = () => {
     return (
         <div className="battery-test-container">
             <div className="header-bar">
-                <h2>5. Akku-Test</h2>
+                <h2>Akku-Test</h2>
                 <div className="update-section">
                     <button onClick={fetchBatteryStatus}>Aktualisieren</button>
                     {lastUpdated && (

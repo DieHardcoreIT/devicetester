@@ -187,7 +187,7 @@ const KeyboardTest = () => {
 
     return (
         <div className="test-section">
-            <h2>4. Tastatur Test</h2>
+            <h2>Tastatur Test</h2>
             <p>
                 Drücken Sie eine beliebige Taste. Getestete Tasten werden grün
                 markiert.

@@ -56,7 +56,7 @@ const AudioTest = () => {
 
     return (
         <div className="test-section">
-            <h2>2. Lautsprecher Test (Links/Rechts)</h2>
+            <h2>Lautsprecher Test (Links/Rechts)</h2>
             <p>
                 Startet eine Tonsequenz, die zuerst links und dann rechts
                 abgespielt wird.

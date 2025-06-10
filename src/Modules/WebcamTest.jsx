@@ -35,7 +35,7 @@ const WebcamTest = () => {
 
     return (
         <div className="test-section">
-            <h2>1. Webcam Test</h2>
+            <h2>Webcam Test</h2>
             <button onClick={startWebcamTest}>Webcam starten</button>
             <video
                 ref={videoRef}
