@@ -1,0 +1,89 @@
+﻿/* src/Modules/TouchpadTest.css */
+
+.instructions-list {
+    background-color: #e7f3fe;
+    border: 1px solid #bce8f1;
+    border-radius: 5px;
+    padding: 0.5rem 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.instructions-list ul {
+    padding-left: 20px;
+}
+
+.instructions-list li {
+    margin-bottom: 0.5rem;
+}
+
+.touchpad-area {
+    width: 100%;
+    height: 300px;
+    background-color: #e7f3fe;
+    border: 2px dashed #007bff;
+    border-radius: 8px;
+    cursor: crosshair;
+    position: relative;
+    overflow: hidden; /* Verhindert, dass der Indikator überläuft */
+    user-select: none; /* Verhindert Textauswahl im Testfeld */
+}
+
+.cursor-indicator {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border: 2px solid #dc3545;
+    background-color: rgba(220, 53, 69, 0.3);
+    border-radius: 50%;
+    transform: translate(-50%, -50%); /* Zentriert den Kreis auf dem Cursor */
+    pointer-events: none; /* Erlaubt Klicks "durch" den Indikator */
+}
+
+.coords-display {
+    position: absolute;
+    bottom: 10px;
+    right: 15px;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 1.1rem;
+    color: #0056b3;
+    background-color: rgba(255, 255, 255, 0.7);
+    padding: 2px 8px;
+    border-radius: 4px;
+    pointer-events: none;
+}
+
+.status-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.status-box {
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 1rem;
+    text-align: center;
+    transition:
+            background-color 0.3s ease,
+            border-color 0.3s ease;
+}
+
+.status-box.active {
+    background-color: #cce5ff;
+    border-color: #007bff;
+}
+
+.status-label {
+    display: block;
+    font-size: 0.9rem;
+    color: #6c757d;
+    margin-bottom: 0.5rem;
+}
+
+.status-value {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #343a40;
+}
