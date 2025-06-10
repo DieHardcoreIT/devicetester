@@ -153,6 +153,7 @@ const DeviceTester = () => {
 
     // 2. Audio State
     const [audioContext, setAudioContext] = useState(null);
+    const [isStereoTestRunning, setIsStereoTestRunning] = useState(false);
 
     // 4. Tastatur State
     const [pressedKeys, setPressedKeys] = useState(new Set());
@@ -197,22 +198,67 @@ const DeviceTester = () => {
     };
 
     // --- 2. Audio Test Logik ---
-    const playStereoTest = (channel) => {
-        if (!audioContext) return;
+    // --- 2. Aktualisierte Audio Test Logik (mit angenehmerem Ton) ---
+    const startStereoTestSequence = () => {
+        if (!audioContext || isStereoTestRunning) return;
+
+        setIsStereoTestRunning(true);
+
         if (audioContext.state === "suspended") {
             audioContext.resume();
         }
 
-        const oscillator = audioContext.createOscillator();
-        const panner = audioContext.createStereoPanner();
+        const now = audioContext.currentTime;
+        const peakVolume = 0.5; // Leiser als 1.0, um Übersteuerung zu vermeiden
+        const attackTime = 0.02; // Sehr kurze Einblendzeit (20ms)
+        const releaseTime = 0.3; // Längere Ausblendzeit
+        const toneDuration = 0.8;
+        const pauseDuration = 0.4;
 
-        oscillator.type = "sine";
-        oscillator.frequency.setValueAtTime(440, audioContext.currentTime);
-        panner.pan.value = channel === "left" ? -1 : 1;
+        // --- Linker Lautsprecher planen ---
+        const oscLeft = audioContext.createOscillator();
+        const pannerLeft = audioContext.createStereoPanner();
+        const gainLeft = audioContext.createGain(); // NEU: GainNode für Lautstärke
 
-        oscillator.connect(panner).connect(audioContext.destination);
-        oscillator.start();
-        oscillator.stop(audioContext.currentTime + 1);
+        oscLeft.type = "sine"; // Sinus ist mit Hüllkurve sehr sauber und angenehm
+        oscLeft.frequency.setValueAtTime(240, now);
+        pannerLeft.pan.setValueAtTime(-1, now);
+
+        // NEU: Hüllkurve definieren
+        gainLeft.gain.setValueAtTime(0, now); // Start bei 0 Lautstärke
+        gainLeft.gain.linearRampToValueAtTime(peakVolume, now + attackTime); // Einblenden
+        gainLeft.gain.linearRampToValueAtTime(0, now + toneDuration); // Sanftes Ausblenden
+
+        // NEU: Geänderter Signalweg
+        oscLeft.connect(gainLeft).connect(pannerLeft).connect(audioContext.destination);
+        oscLeft.start(now);
+        oscLeft.stop(now + toneDuration);
+
+        // --- Rechter Lautsprecher planen ---
+        const startTimeRight = now + toneDuration + pauseDuration;
+        const oscRight = audioContext.createOscillator();
+        const pannerRight = audioContext.createStereoPanner();
+        const gainRight = audioContext.createGain(); // NEU
+
+        oscRight.type = "sine";
+        oscRight.frequency.setValueAtTime(480, startTimeRight);
+        pannerRight.pan.setValueAtTime(1, startTimeRight);
+
+        // NEU: Hüllkurve für rechten Kanal
+        gainRight.gain.setValueAtTime(0, startTimeRight);
+        gainRight.gain.linearRampToValueAtTime(peakVolume, startTimeRight + attackTime);
+        gainRight.gain.linearRampToValueAtTime(0, startTimeRight + toneDuration);
+
+        // NEU: Geänderter Signalweg
+        oscRight.connect(gainRight).connect(pannerRight).connect(audioContext.destination);
+        oscRight.start(startTimeRight);
+        oscRight.stop(startTimeRight + toneDuration);
+
+        // Setzt den Button-Status zurück
+        const totalDurationMs = (toneDuration * 2 + pauseDuration) * 1000;
+        setTimeout(() => {
+            setIsStereoTestRunning(false);
+        }, totalDurationMs);
     };
 
     // --- 4. Tastatur Test Logik ---
@@ -282,16 +328,13 @@ const DeviceTester = () => {
                 {webcamError && <p className="error">{webcamError}</p>}
             </div>
 
+            {/* --- Audio Sektion --- */}
             <div className="test-section">
                 <h2>2. Lautsprecher Test (Links/Rechts)</h2>
-                <div className="button-group">
-                    <button onClick={() => playStereoTest("left")}>
-                        Linken Lautsprecher testen
-                    </button>
-                    <button onClick={() => playStereoTest("right")}>
-                        Rechten Lautsprecher testen
-                    </button>
-                </div>
+                <p>Startet eine Tonsequenz, die zuerst links und dann rechts abgespielt wird.</p>
+                <button onClick={startStereoTestSequence} disabled={isStereoTestRunning}>
+                    {isStereoTestRunning ? "Test läuft..." : "Lautsprecher-Test starten"}
+                </button>
             </div>
 
             <MicTest />
