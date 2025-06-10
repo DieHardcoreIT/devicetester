@@ -85,10 +85,54 @@ const ScreenTester = () => {
         }
     };
 
-    // (Die Touch-Test-Logik bleibt unverändert)
+    // --- Logik für den Touch-Test ---
     useEffect(() => {
         if (activeTest !== "touch") return;
-        // ... Touch-Logik hier ...
+
+        const getTouchData = (touchList) =>
+            Array.from(touchList).map((touch) => ({
+                id: touch.identifier,
+                x: touch.clientX,
+                y: touch.clientY,
+            }));
+
+        const handleTouchStart = (e) => {
+            e.preventDefault();
+            setTouchPoints((prev) => [...prev, ...getTouchData(e.changedTouches)]);
+        };
+
+        const handleTouchMove = (e) => {
+            e.preventDefault();
+            const movedTouches = getTouchData(e.changedTouches);
+            setTouchPoints((prev) =>
+                prev.map((point) => {
+                    const moved = movedTouches.find((t) => t.id === point.id);
+                    return moved || point;
+                }),
+            );
+        };
+
+        const handleTouchEnd = (e) => {
+            e.preventDefault();
+            const endedTouchIds = Array.from(e.changedTouches).map(
+                (t) => t.identifier,
+            );
+            setTouchPoints((prev) =>
+                prev.filter((point) => !endedTouchIds.includes(point.id)),
+            );
+        };
+
+        window.addEventListener("touchstart", handleTouchStart, { passive: false });
+        window.addEventListener("touchmove", handleTouchMove, { passive: false });
+        window.addEventListener("touchend", handleTouchEnd, { passive: false });
+        window.addEventListener("touchcancel", handleTouchEnd, { passive: false });
+
+        return () => {
+            window.removeEventListener("touchstart", handleTouchStart);
+            window.removeEventListener("touchmove", handleTouchMove);
+            window.removeEventListener("touchend", handleTouchEnd);
+            window.removeEventListener("touchcancel", handleTouchEnd);
+        };
     }, [activeTest]);
 
     // GEÄNDERT: Die Render-Funktionen geben nur noch den Inhalt zurück
