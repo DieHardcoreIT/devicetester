@@ -1,7 +1,9 @@
 ﻿// src/DeviceTester.js
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import "./DeviceTester.css";
-import MicTest from "./MicTest.jsx"; // Wir erstellen diese CSS-Datei für das Styling
+import MicTest from "./MicTest.jsx";
+import BatteryTest from "./BatteryTest.jsx";
+import ScreenTester from "./ScreenTester.jsx"; // Wir erstellen diese CSS-Datei für das Styling
 
 // Definition des Tastatur-Layouts
 const keyboardLayout = [
@@ -151,8 +153,6 @@ const DeviceTester = () => {
 
     // 2. Audio State
     const [audioContext, setAudioContext] = useState(null);
-
-    // 3. Mikrofon State
 
     // 4. Tastatur State
     const [pressedKeys, setPressedKeys] = useState(new Set());
@@ -314,6 +314,14 @@ const DeviceTester = () => {
                     </div>
                     {renderKeyboard(numpadLayout, "numpad")}
                 </div>
+            </div>
+
+            <div>
+                <BatteryTest />
+            </div>
+
+            <div>
+                <ScreenTester />
             </div>
         </div>
     );
