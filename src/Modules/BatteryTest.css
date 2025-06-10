@@ -1,0 +1,112 @@
+﻿/* src/BatteryTest.css */
+.battery-test-container {
+    background-color: #f9f9f9;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 1.5rem;
+    font-family: sans-serif;
+    color: #333;
+    margin-bottom: 2rem;
+}
+
+.battery-test-container h2,
+.battery-test-container h3 {
+    margin-top: 0;
+    color: #0056b3;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 0.5rem;
+}
+
+.battery-visual {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 1rem 0;
+}
+
+.battery-icon {
+    width: 100px;
+    height: 40px;
+    border: 3px solid #333;
+    border-radius: 8px;
+    padding: 3px;
+    position: relative;
+    background-color: #fff;
+}
+
+/* Der "Pluspol" des Akkus */
+.battery-icon::after {
+    content: "";
+    position: absolute;
+    right: -10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 7px;
+    height: 20px;
+    background-color: #333;
+    border-radius: 0 3px 3px 0;
+}
+
+.battery-level {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.5s ease-in-out;
+}
+
+.battery-text {
+    font-size: 1.5rem;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+}
+
+.charging-icon {
+    color: #ffc107; /* Gelb für den Blitz */
+    font-size: 1.5rem;
+    margin-left: 0.5rem;
+    animation: flash 1.5s infinite;
+}
+
+@keyframes flash {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.3;
+    }
+}
+
+.battery-details {
+    margin: 1rem 0;
+}
+
+.battery-details p {
+    margin: 0.5rem 0;
+}
+
+.battery-diagnosis {
+    margin-top: 1.5rem;
+}
+
+.diagnosis {
+    padding: 1rem;
+    border-radius: 5px;
+    margin-top: 0.5rem;
+    border-left-width: 5px;
+    border-left-style: solid;
+}
+
+.diagnosis.good {
+    background-color: #e9f7ef;
+    border-left-color: #28a745;
+}
+
+.diagnosis.warning {
+    background-color: #fff8e1;
+    border-left-color: #ffc107;
+}
+
+.error {
+    color: #d93025;
+}
