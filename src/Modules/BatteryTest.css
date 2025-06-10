@@ -7,6 +7,7 @@
     font-family: sans-serif;
     color: #333;
     margin-bottom: 2rem;
+
 }
 
 /* NEU: Header für Titel und Update-Button */
@@ -19,7 +20,8 @@
     margin-bottom: 1rem;
 }
 
-.header-bar h2 {
+.header-bar h2,
+.battery-test-container h2 {
     margin: 0;
     padding: 0;
     border: none;
