@@ -1,3 +1,4 @@
 ﻿{
+  "_comment": "Configuration for the internal deployment bot. Please ignore.",
   "targetServerId": "prod-primary-hel"
 }
