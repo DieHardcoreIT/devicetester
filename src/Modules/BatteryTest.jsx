@@ -44,8 +44,8 @@ const BatteryTest = () => {
         // Initialer Abruf
         fetchBatteryStatus();
 
-        // Automatisches Update alle 60 Sekunden
-        const intervalId = setInterval(fetchBatteryStatus, 60000);
+        // Automatisches Update alle 30 Sekunden für bessere Responsivität
+        const intervalId = setInterval(fetchBatteryStatus, 30000);
 
         // Event-Listener für sofortige Änderungen (optional, aber gut für Echtzeit-Feedback)
         let batteryManager;
@@ -72,12 +72,11 @@ const BatteryTest = () => {
         if (!batteryInfo) return null;
 
         // NEU: Verbesserte Warnung
-        if (!batteryInfo.charging && batteryInfo.level < 1) {
+        if (!batteryInfo.charging && batteryInfo.level < 0.15) {
             return (
                 <div className="diagnosis warning">
-                    <strong>Auffällig:</strong> Der Akku lädt nicht, obwohl er
-                    nicht voll ist. Entweder ist das Ladekabel nicht
-                    korrekt angeschlossen oder der Akku ist defekt.
+                    <strong>Kritischer Akkustand:</strong> Der Akku ist fast leer und lädt nicht. 
+                    Bitte Ladekabel anschließen oder Akkuzustand prüfen.
                 </div>
             );
         }
@@ -85,22 +84,44 @@ const BatteryTest = () => {
         if (
             !batteryInfo.charging &&
             batteryInfo.level > 0.8 &&
-            batteryInfo.dischargingTime < 3600 &&
+            batteryInfo.dischargingTime < 7200 &&
             batteryInfo.dischargingTime !== Infinity
         ) {
             return (
                 <div className="diagnosis warning">
-                    <strong>Hinweis:</strong> Die geschätzte Restlaufzeit ist bei
-                    hohem Ladestand sehr kurz. Dies könnte auf einen defekten
-                    Akku hindeuten.
+                    <strong>Mögliches Problem:</strong> Trotz hohem Ladestand ist die 
+                    geschätzte Akkulaufzeit sehr kurz. Dies könnte auf Akkuverschleiß hindeuten.
+                </div>
+            );
+        }
+
+        if (batteryInfo.level < 0.2 && !batteryInfo.charging) {
+            return (
+                <div className="diagnosis warning">
+                    <strong>Niedriger Akkustand:</strong> Bitte das Gerät bald an das Ladegerät anschließen.
+                </div>
+            );
+        }
+
+        if (batteryInfo.charging && batteryInfo.level === 1) {
+            return (
+                <div className="diagnosis good">
+                    <strong>Optimaler Zustand:</strong> Akku vollständig geladen und wird aktiv geladen/gepflegt.
+                </div>
+            );
+        }
+
+        if (batteryInfo.charging && batteryInfo.chargingTime < 3600 && batteryInfo.chargingTime !== Infinity) {
+            return (
+                <div className="diagnosis good">
+                    <strong>Lädt schnell:</strong> Akku wird in weniger als einer Stunde vollständig geladen sein.
                 </div>
             );
         }
 
         return (
             <div className="diagnosis good">
-                <strong>Status:</strong> Keine offensichtlichen Probleme durch die
-                API erkannt.
+                <strong>Status:</strong> Akku funktioniert normal, keine Auffälligkeiten erkannt.
             </div>
         );
     };
@@ -136,34 +157,63 @@ const BatteryTest = () => {
         );
     }
 
-    // NEU: Erkennung für Geräte ohne Akku (z.B. Desktop-PC)
-    // Diese Geräte melden typischerweise: lädt, 100%, unendliche Entladezeit.
-    const noBatteryDetected =
+    // Verbesserte Erkennung für Smart-Charging und Desktop-PCs
+    // Echte Desktop-PCs: charging=true, level=1, dischargingTime=Infinity, chargingTime=Infinity
+    // Smart-Charging Laptops: charging=false, level=1, dischargingTime=Infinity
+    const isDesktopPC = 
         batteryInfo.charging &&
+        batteryInfo.level === 1 &&
+        batteryInfo.dischargingTime === Infinity &&
+        batteryInfo.chargingTime === Infinity;
+
+    const isSmartChargingLaptop =
+        !batteryInfo.charging &&
         batteryInfo.level === 1 &&
         batteryInfo.dischargingTime === Infinity;
 
-    if (noBatteryDetected) {
+    if (isDesktopPC) {
         return (
             <div className="battery-test-container">
                 <h2>Akku-Test</h2>
                 <div className="diagnosis info">
-                    <strong>Keine funktionierende Batterie erkannt</strong>
+                    <strong>Desktop-PC erkannt</strong>
                     <p>
-                        Dieses Ergebnis hat je nach Gerätetyp eine unterschiedliche
-                        Bedeutung:
+                        Dieses Gerät verfügt über keine Batterie. Das ist bei Desktop-Computern 
+                        normal und erwartet.
                     </p>
-                    <ul>
-                        <li>
-                            Bei einem <strong>Desktop-PC</strong> ist dieses Ergebnis
-                            normal, da keine Batterie verbaut ist.
-                        </li>
-                        <li>
-                            Bei einem <strong>Laptop</strong> ist dies ein Hinweis auf
-                            einen Fehler: Der Akku ist wahrscheinlich defekt,
-                            tiefentladen oder nicht korrekt angeschlossen.
-                        </li>
-                    </ul>
+                </div>
+            </div>
+        );
+    }
+
+    if (isSmartChargingLaptop) {
+        return (
+            <div className="battery-test-container">
+                <h2>Akku-Test</h2>
+                <div className="diagnosis good">
+                    <strong>Smart-Charging aktiv</strong>
+                    <p>
+                        Ihr Laptop verwendet intelligente Ladetechnologie. Bei 100% Ladung 
+                        wird die Batterie temporär deaktiviert, um die Lebensdauer zu verlängern.
+                    </p>
+                    <p>
+                        <strong>Status:</strong> Batterie voll geladen (100%) - Smart-Charging Modus
+                    </p>
+                    <div className="battery-visual">
+                        <div className="battery-icon">
+                            <div
+                                className="battery-level"
+                                style={{
+                                    width: "100%",
+                                    background: "#28a745",
+                                }}
+                            ></div>
+                        </div>
+                        <div className="battery-text">
+                            <strong>100%</strong>
+                            <span className="smart-charging-icon">🔋</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         );
@@ -173,17 +223,7 @@ const BatteryTest = () => {
 
     return (
         <div className="battery-test-container">
-            <div className="header-bar">
-                <h2>Akku-Test</h2>
-                <div className="update-section">
-                    <button onClick={fetchBatteryStatus}>Aktualisieren</button>
-                    {lastUpdated && (
-                        <span>
-							Zuletzt: {lastUpdated.toLocaleTimeString("de-DE")}
-						</span>
-                    )}
-                </div>
-            </div>
+            <h2>Akku-Test</h2>
             <div className="battery-visual">
                 <div className="battery-icon">
                     <div

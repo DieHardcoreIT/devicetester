@@ -2,56 +2,23 @@
 .battery-test-container {
     background-color: #f9f9f9;
     border: 1px solid #ddd;
-    border-radius: 8px;
+    border-radius: 12px;
     padding: 1.5rem;
     font-family: sans-serif;
     color: #333;
     margin-bottom: 2rem;
-
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-/* NEU: Header für Titel und Update-Button */
-.header-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid #eee;
-    padding-bottom: 0.5rem;
-    margin-bottom: 1rem;
+.battery-test-container:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
 }
 
-.header-bar h2,
 .battery-test-container h2 {
-    margin: 0;
-    padding: 0;
-    border: none;
+    margin-top: 0;
     color: #0056b3;
-}
-
-.update-section {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-}
-
-.update-section button {
-    background-color: #6c757d;
-    color: white;
-    border: none;
-    padding: 8px 12px;
-    border-radius: 5px;
-    cursor: pointer;
-    font-size: 0.9rem;
-    transition: background-color 0.2s;
-}
-
-.update-section button:hover {
-    background-color: #5a6268;
-}
-
-.update-section span {
-    font-size: 0.8rem;
-    color: #666;
 }
 
 .battery-visual {
@@ -103,6 +70,13 @@
     animation: flash 1.5s infinite;
 }
 
+.smart-charging-icon {
+    color: #28a745;
+    font-size: 1.5rem;
+    margin-left: 0.5rem;
+    animation: pulse 2s infinite;
+}
+
 @keyframes flash {
     0%,
     100% {
@@ -110,6 +84,21 @@
     }
     50% {
         opacity: 0.3;
+    }
+}
+
+@keyframes pulse {
+    0% {
+        transform: scale(1);
+        opacity: 1;
+    }
+    50% {
+        transform: scale(1.1);
+        opacity: 0.8;
+    }
+    100% {
+        transform: scale(1);
+        opacity: 1;
     }
 }
 
