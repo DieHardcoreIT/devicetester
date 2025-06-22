@@ -38,15 +38,16 @@
 /* ... Button-Stile bleiben gleich ... */
 
 /* GEÄNDERT: Die Anleitungen sind jetzt immer relativ zum Container */
-.test-instructions {
-    background-color: rgba(0, 0, 0, 0.6);
-    color: white;
+.screen-test-container .test-instructions {
+    background-color: rgba(255, 255, 255, 0.9);
+    color: #333;
     padding: 1rem 1.5rem;
     border-radius: 8px;
     text-align: center;
     font-size: 1.2rem;
     pointer-events: none;
     z-index: 10;
+    border: 1px solid rgba(0, 0, 0, 0.1);
 }
 
 /* Hintergrundfarben für die Tests */
