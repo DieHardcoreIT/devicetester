@@ -1,0 +1,247 @@
+/* Webcam Test Styles */
+.webcam-test-container {
+    background-color: #f9f9f9;
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    padding: 1.5rem;
+    font-family: sans-serif;
+    margin-bottom: 2rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.webcam-test-container:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+}
+
+.webcam-test-container h2 {
+    margin-top: 0;
+    color: #0056b3;
+}
+
+/* Camera Detection Status */
+.camera-detection {
+    padding: 1rem;
+    border-radius: 8px;
+    margin: 1rem 0;
+    border-left-width: 5px;
+    border-left-style: solid;
+}
+
+.camera-detection.good {
+    background-color: #e9f7ef;
+    border-left-color: #28a745;
+}
+
+.camera-detection.warning {
+    background-color: #fff8e1;
+    border-left-color: #ffc107;
+}
+
+.camera-detection strong {
+    display: block;
+    margin-bottom: 0.5rem;
+}
+
+/* Test Result Styles */
+.test-result {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    border-radius: 8px;
+    margin: 1rem 0;
+    animation: slideIn 0.5s ease-out;
+}
+
+.test-result.success {
+    background-color: #d4edda;
+    border: 2px solid #28a745;
+}
+
+.test-result.fail {
+    background-color: #f8d7da;
+    border: 2px solid #dc3545;
+}
+
+.result-icon {
+    font-size: 2rem;
+    flex-shrink: 0;
+}
+
+.result-text strong {
+    font-size: 1.2rem;
+    display: block;
+    margin-bottom: 0.5rem;
+}
+
+.result-text p {
+    margin: 0;
+    font-size: 0.9rem;
+    opacity: 0.8;
+}
+
+/* Video Container - Fixed dimensions to prevent layout shift */
+.video-container {
+    width: 100%;
+    height: 300px;
+    background-color: #000;
+    border-radius: 8px;
+    margin: 1rem 0;
+    position: relative;
+    overflow: hidden;
+    border: 2px solid #ddd;
+}
+
+.webcam-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+/* Video Placeholder */
+.video-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+}
+
+.placeholder-content {
+    text-align: center;
+    color: #666;
+}
+
+.camera-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.6;
+}
+
+.placeholder-content p {
+    margin: 0;
+    font-size: 1rem;
+}
+
+/* Controls */
+.controls {
+    text-align: center;
+    margin: 1rem 0;
+}
+
+.controls button {
+    background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(0, 123, 255, 0.3);
+}
+
+.controls button:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 123, 255, 0.4);
+}
+
+.controls button:disabled {
+    background: #aaa;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.controls .stop-button {
+    background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+    box-shadow: 0 2px 8px rgba(220, 53, 69, 0.3);
+}
+
+.controls .stop-button:hover {
+    box-shadow: 0 4px 12px rgba(220, 53, 69, 0.4);
+}
+
+/* Error Display */
+.error-details {
+    padding: 1rem;
+    border-radius: 8px;
+    margin: 1rem 0;
+    border-left-width: 5px;
+    border-left-style: solid;
+}
+
+.error-details.no-camera {
+    background-color: #fff8e1;
+    border-left-color: #ffc107;
+}
+
+.error-details.permission-denied {
+    background-color: #f8d7da;
+    border-left-color: #dc3545;
+}
+
+.error-details.hardware-error {
+    background-color: #f8d7da;
+    border-left-color: #dc3545;
+}
+
+.error-details.constraint-error,
+.error-details.unknown-error {
+    background-color: #e2e3e5;
+    border-left-color: #6c757d;
+}
+
+.error-header strong {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-size: 1.1rem;
+}
+
+.help-text {
+    margin-top: 1rem;
+    padding: 1rem;
+    background-color: rgba(255, 255, 255, 0.8);
+    border-radius: 6px;
+}
+
+.help-text ul {
+    margin: 0.5rem 0 0 0;
+    padding-left: 1.5rem;
+}
+
+.help-text li {
+    margin-bottom: 0.5rem;
+}
+
+/* Animations */
+@keyframes slideIn {
+    from {
+        transform: translateY(-20px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .video-container {
+        height: 250px;
+    }
+    
+    .camera-icon {
+        font-size: 2rem;
+    }
+    
+    .placeholder-content p {
+        font-size: 0.9rem;
+    }
+}
