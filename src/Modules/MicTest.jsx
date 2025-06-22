@@ -1,35 +1,19 @@
 ﻿import React, { useState, useEffect, useRef, useCallback } from "react";
 import "./MicTest.css";
 
-const SOUND_THRESHOLD = 3; // Schwelle in %
-const CLICK_COOLDOWN = 200; // Cooldown für den Klick-Ton in ms
-
-// Akustisches Feedback (unverändert)
-const playClickSound = () => {
-    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    const oscillator = audioContext.createOscillator();
-    const gainNode = audioContext.createGain();
-    oscillator.type = "triangle";
-    oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
-    gainNode.gain.setValueAtTime(0, audioContext.currentTime);
-    gainNode.gain.linearRampToValueAtTime(0.6, audioContext.currentTime + 0.01);
-    gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + 0.1);
-    oscillator.connect(gainNode).connect(audioContext.destination);
-    oscillator.start();
-    oscillator.stop(audioContext.currentTime + 0.1);
-};
+const SOUND_THRESHOLD = 8; // Schwelle für Signaldetektion in %
 
 const MicTestReunified = () => {
     const [isTesting, setIsTesting] = useState(false);
     const [micVolume, setMicVolume] = useState(0);
     const [isSignalDetected, setIsSignalDetected] = useState(false);
     const [micError, setMicError] = useState(null);
+    const [strongSignalDetected, setStrongSignalDetected] = useState(false);
 
     // Refs für eine saubere Ressourcenverwaltung
     const micStreamRef = useRef(null);
     const audioContextRef = useRef(null);
     const animationFrameRef = useRef(null);
-    const lastClickTimeRef = useRef(0);
 
     const stopTest = useCallback(() => {
         if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
@@ -43,6 +27,7 @@ const MicTestReunified = () => {
         setIsTesting(false);
         setMicVolume(0);
         setIsSignalDetected(false);
+        setStrongSignalDetected(false);
     }, []);
 
     const startTest = async () => {
@@ -79,12 +64,13 @@ const MicTestReunified = () => {
 
                 if (currentVolume > SOUND_THRESHOLD) {
                     if (!isSignalDetected) setIsSignalDetected(true);
-                    const now = Date.now();
-                    if (now - lastClickTimeRef.current > CLICK_COOLDOWN) {
-                        playClickSound();
-                        lastClickTimeRef.current = now;
-                    }
                 }
+
+                // Starkes Signal für eindeutige Erkennung
+                if (currentVolume > 25) {
+                    if (!strongSignalDetected) setStrongSignalDetected(true);
+                }
+
                 animationFrameRef.current = requestAnimationFrame(draw);
             };
             draw();
@@ -106,26 +92,54 @@ const MicTestReunified = () => {
             <div className="visualizer-area">
                 <div className="volume-bar-container">
                     <div
-                        className={`volume-bar ${isSignalDetected ? "detected" : ""}`}
+                        className={`volume-bar ${strongSignalDetected ? "strong-signal" : isSignalDetected ? "detected" : ""}`}
                         style={{ width: `${micVolume}%` }}
                     ></div>
                 </div>
-                <div className="status-text-area">
-                    {isTesting ? (
-                        isSignalDetected ? (
-                            <p className="status-text detected-text">
-                                ✓ SIGNAL ERKANNT!
-                            </p>
-                        ) : (
-                            <p className="status-text">Ich höre zu...</p>
-                        )
-                    ) : (
-                        <p className="status-text muted">
-                            Test starten, um das Mikrofon zu prüfen.
-                        </p>
+                
+                <div className="status-display">
+                    {strongSignalDetected && (
+                        <div className="signal-status success">
+                            <div className="status-icon">✅</div>
+                            <div className="status-text">
+                                <strong>MIKROFON FUNKTIONIERT EINWANDFREI</strong>
+                                <p>Starkes, klares Signal empfangen</p>
+                            </div>
+                        </div>
+                    )}
+                    
+                    {isSignalDetected && !strongSignalDetected && (
+                        <div className="signal-status partial">
+                            <div className="status-icon">⚠️</div>
+                            <div className="status-text">
+                                <strong>SCHWACHES SIGNAL</strong>
+                                <p>Sprechen Sie lauter oder gehen Sie näher zum Mikrofon</p>
+                            </div>
+                        </div>
                     )}
                 </div>
+
+                {isTesting && (
+                    <div className="status-text-area">
+                        <p className="status-text">
+                            <strong>Sprechen Sie jetzt in Ihr Mikrofon</strong>
+                        </p>
+                        <p className="volume-display">Lautstärke: {micVolume}%</p>
+                    </div>
+                )}
             </div>
+
+            {!isTesting && (
+                <div className="test-instructions">
+                    <p>
+                        Klicken Sie auf "Test starten" und sprechen Sie in Ihr Mikrofon.
+                    </p>
+                    <p className="hint">
+                        Der grüne Balken zeigt die Mikrofon-Aktivität. 
+                        Ein deutlicher Ausschlag bestätigt die Funktion.
+                    </p>
+                </div>
+            )}
 
             <div className="controls">
                 {!isTesting ? (

@@ -2,10 +2,17 @@
 .mic-test-reunified {
     background-color: #f9f9f9;
     border: 1px solid #ddd;
-    border-radius: 8px;
+    border-radius: 12px;
     padding: 1.5rem;
     font-family: sans-serif;
     margin-bottom: 2rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mic-test-reunified:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
 }
 
 .mic-test-reunified h2 {
@@ -39,6 +46,12 @@
     background-color: #17a2b8; /* Heller, auffälliger Cyan-Ton */
 }
 
+/* Starkes Signal - grün */
+.volume-bar.strong-signal {
+    background-color: #28a745; /* Deutliches Grün für starkes Signal */
+    box-shadow: 0 0 10px rgba(40, 167, 69, 0.5);
+}
+
 .status-text-area {
     text-align: center;
     margin-top: 1rem;
@@ -60,6 +73,105 @@
 .status-text.detected-text {
     color: #17a2b8;
     animation: pop-in 0.3s ease-out;
+}
+
+/* Signal Status Display */
+.status-display {
+    margin: 1rem 0;
+}
+
+.signal-status {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    border-radius: 8px;
+    animation: slideIn 0.5s ease-out;
+}
+
+.signal-status.success {
+    background-color: #d4edda;
+    border: 2px solid #28a745;
+}
+
+.signal-status.partial {
+    background-color: #fff8e1;
+    border: 2px solid #ffc107;
+}
+
+.status-icon {
+    font-size: 1.5rem;
+    flex-shrink: 0;
+}
+
+.signal-status .status-text strong {
+    font-size: 1.1rem;
+    display: block;
+    margin-bottom: 0.3rem;
+}
+
+.signal-status .status-text p {
+    margin: 0;
+    font-size: 0.9rem;
+    opacity: 0.8;
+}
+
+/* Test Progress Styles */
+.test-progress {
+    text-align: center;
+}
+
+.detection-feedback {
+    color: #28a745;
+    font-weight: bold;
+    margin-top: 0.5rem;
+    animation: pulse 1s infinite;
+}
+
+.test-instructions {
+    text-align: center;
+    margin: 1rem 0;
+    padding: 1rem;
+    background-color: transparent;
+}
+
+.test-instructions p {
+    margin: 0.5rem 0;
+    color: #333;
+}
+
+.hint {
+    font-size: 0.9rem;
+    color: #666;
+    margin-top: 0.5rem;
+    line-height: 1.4;
+}
+
+.volume-display {
+    font-size: 1rem;
+    color: #0056b3;
+    font-weight: bold;
+    margin-top: 0.5rem;
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateY(-20px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.6;
+    }
 }
 
 @keyframes pop-in {
