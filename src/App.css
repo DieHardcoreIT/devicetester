@@ -210,3 +210,42 @@ button:disabled {
   box-shadow: 0 1px 0 #388e3c;
   transform: translateY(1px);
 }
+
+/* Numpad specific styling */
+.numpad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.numpad .key {
+  grid-column: span 1;
+  grid-row: span 1;
+}
+
+.numpad .key-wide {
+  grid-column: span 2;
+}
+
+.numpad .key-tall {
+  grid-row: span 2;
+  height: calc(5rem + 4px);
+}
+
+.numpad .key-numlock { grid-area: 1 / 1; }
+.numpad .key-divide { grid-area: 1 / 2; }
+.numpad .key-multiply { grid-area: 1 / 3; }
+.numpad .key-subtract { grid-area: 1 / 4; }
+.numpad .key-7 { grid-area: 2 / 1; }
+.numpad .key-8 { grid-area: 2 / 2; }
+.numpad .key-9 { grid-area: 2 / 3; }
+.numpad .key-add { grid-area: 2 / 4 / 4 / 5; }
+.numpad .key-4 { grid-area: 3 / 1; }
+.numpad .key-5 { grid-area: 3 / 2; }
+.numpad .key-6 { grid-area: 3 / 3; }
+.numpad .key-1 { grid-area: 4 / 1; }
+.numpad .key-2 { grid-area: 4 / 2; }
+.numpad .key-3 { grid-area: 4 / 3; }
+.numpad .key-enter { grid-area: 4 / 4 / 6 / 5; }
+.numpad .key-0 { grid-area: 5 / 1 / 6 / 3; }
+.numpad .key-decimal { grid-area: 5 / 3; }
