@@ -3,11 +3,15 @@ import "./WebcamTest.css";
 
 const WebcamTest = () => {
     const videoRef = useRef(null);
+    const canvasRef = useRef(null);
     const [webcamError, setWebcamError] = useState(null);
     const [isTestingActive, setIsTestingActive] = useState(false);
     const [cameraInfo, setCameraInfo] = useState(null);
     const [testResult, setTestResult] = useState(null);
     const [availableCameras, setAvailableCameras] = useState([]);
+    const [privacyCoverDetected, setPrivacyCoverDetected] = useState(false);
+    const detectionIntervalRef = useRef(null);
+    const evaluationTimeoutRef = useRef(null);
 
     // Detect available cameras on component mount
     useEffect(() => {
@@ -22,6 +26,66 @@ const WebcamTest = () => {
         };
         detectCameras();
     }, []);
+
+    // Detect if camera is covered or showing black screen
+    const detectPrivacyCover = () => {
+        if (!videoRef.current || !canvasRef.current) return;
+        
+        const video = videoRef.current;
+        const canvas = canvasRef.current;
+        const ctx = canvas.getContext('2d');
+        
+        // Set canvas size to match video
+        canvas.width = video.videoWidth || 640;
+        canvas.height = video.videoHeight || 480;
+        
+        // Draw current video frame to canvas
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        // Get image data
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const data = imageData.data;
+        
+        // Calculate color variance and darkness
+        let darkPixels = 0;
+        let totalBrightness = 0;
+        const colorMap = new Map();
+        const threshold = 30; // Brightness threshold for "dark" pixels
+        
+        for (let i = 0; i < data.length; i += 4) {
+            const r = data[i];
+            const g = data[i + 1];
+            const b = data[i + 2];
+            const brightness = (r + g + b) / 3;
+            
+            // Create color key (reduce precision to group similar colors)
+            const colorKey = `${Math.floor(r/10)*10},${Math.floor(g/10)*10},${Math.floor(b/10)*10}`;
+            colorMap.set(colorKey, (colorMap.get(colorKey) || 0) + 1);
+            
+            totalBrightness += brightness;
+            if (brightness < threshold) {
+                darkPixels++;
+            }
+        }
+        
+        const totalPixels = data.length / 4;
+        const darkPercentage = (darkPixels / totalPixels) * 100;
+        const avgBrightness = totalBrightness / totalPixels;
+        
+        // Check color uniformity - if most pixels are the same color
+        const mostCommonColorCount = Math.max(...colorMap.values());
+        const colorUniformity = (mostCommonColorCount / totalPixels) * 100;
+        
+        // Privacy cover detected if:
+        // 1. More than 95% of pixels are dark OR
+        // 2. Average brightness is very low OR
+        // 3. More than 80% of pixels are the same color (uniform image)
+        if (darkPercentage > 95 || avgBrightness < 10 || colorUniformity > 80) {
+            setPrivacyCoverDetected(true);
+        } else {
+            setPrivacyCoverDetected(false);
+        }
+    };
 
     const analyzeError = (error) => {
         const errorName = error.name || error.code;
@@ -71,8 +135,9 @@ const WebcamTest = () => {
         try {
             const stream = await navigator.mediaDevices.getUserMedia({
                 video: { 
-                    width: { ideal: 1280 },
-                    height: { ideal: 720 },
+                    width: { ideal: 640 },
+                    height: { ideal: 480 },
+                    aspectRatio: { ideal: 4/3 },
                     facingMode: 'user'
                 }
             });
@@ -91,10 +156,22 @@ const WebcamTest = () => {
                         label: videoTrack.label || 'Unbekannte Kamera'
                     });
                     
-                    // Auto-evaluate after 3 seconds
+                    // Start privacy cover detection after 1 second
                     setTimeout(() => {
-                        setTestResult('success');
-                    }, 3000);
+                        // Initial detection
+                        detectPrivacyCover();
+                        
+                        // Start periodic detection
+                        detectionIntervalRef.current = setInterval(detectPrivacyCover, 1000);
+                        
+                        // Auto-evaluate after 3 seconds total (2 more seconds)
+                        evaluationTimeoutRef.current = setTimeout(() => {
+                            // Will be handled by useEffect watching privacyCoverDetected
+                            if (!webcamError) {
+                                setTestResult('pending-evaluation');
+                            }
+                        }, 2000);
+                    }, 1000);
                 };
             }
         } catch (err) {
@@ -111,9 +188,24 @@ const WebcamTest = () => {
             videoRef.current.srcObject.getTracks().forEach(track => track.stop());
             videoRef.current.srcObject = null;
         }
+        if (detectionIntervalRef.current) {
+            clearInterval(detectionIntervalRef.current);
+            detectionIntervalRef.current = null;
+        }
         setIsTestingActive(false);
         setCameraInfo(null);
+        setPrivacyCoverDetected(false);
     };
+
+    // Handle test evaluation based on privacy cover detection
+    useEffect(() => {
+        if (testResult === 'pending-evaluation' && isTestingActive) {
+            if (!privacyCoverDetected) {
+                setTestResult('success');
+            }
+            // If privacy cover is detected, don't set any result, just keep showing the warning
+        }
+    }, [privacyCoverDetected, testResult, isTestingActive]);
 
     // Bereinigung, wenn die Komponente verlassen wird
     useEffect(() => {
@@ -123,6 +215,12 @@ const WebcamTest = () => {
                 currentVideoRef.srcObject
                     .getTracks()
                     .forEach((track) => track.stop());
+            }
+            if (detectionIntervalRef.current) {
+                clearInterval(detectionIntervalRef.current);
+            }
+            if (evaluationTimeoutRef.current) {
+                clearTimeout(evaluationTimeoutRef.current);
             }
         };
     }, []);
@@ -147,7 +245,7 @@ const WebcamTest = () => {
             )}
 
             {/* Test Result Display */}
-            {testResult && (
+            {testResult && !privacyCoverDetected && (
                 <div className={`test-result ${testResult}`}>
                     {testResult === 'success' ? (
                         <>
@@ -171,6 +269,17 @@ const WebcamTest = () => {
                 </div>
             )}
 
+            {/* Privacy Cover Warning */}
+            {privacyCoverDetected && isTestingActive && (
+                <div className="privacy-cover-warning">
+                    <div className="warning-icon">🔒</div>
+                    <div className="warning-text">
+                        <strong>Privatsphäreschutz erkannt</strong>
+                        <p>Die Kamera scheint abgedeckt zu sein oder zeigt ein schwarzes Bild. Bitte entfernen Sie die Abdeckung.</p>
+                    </div>
+                </div>
+            )}
+
             {/* Video Container with fixed dimensions */}
             <div className="video-container">
                 <video
@@ -191,6 +300,12 @@ const WebcamTest = () => {
                     </div>
                 )}
             </div>
+
+            {/* Hidden canvas for privacy detection */}
+            <canvas 
+                ref={canvasRef} 
+                style={{ display: 'none' }}
+            ></canvas>
 
             {/* Controls */}
             <div className="controls">
